@@ -285,6 +285,27 @@ class CDPBrowserManager:
                 "[CDPBrowserManager] CDP connection test failed, but will continue to try connecting"
             )
 
+    def _get_ws_url_from_active_port(self, debug_port: int) -> Optional[str]:
+        """
+        Read the browser WebSocket path from the DevToolsActivePort file written by
+        Chrome/Edge when local remote debugging is enabled.
+        """
+        local_app_data = os.environ.get("LOCALAPPDATA", "")
+        candidates = [
+            os.path.join(local_app_data, "Google", "Chrome", "User Data", "DevToolsActivePort"),
+            os.path.join(local_app_data, "Microsoft", "Edge", "User Data", "DevToolsActivePort"),
+        ]
+        for file_path in candidates:
+            try:
+                if not os.path.isfile(file_path):
+                    continue
+                lines = open(file_path, encoding="utf-8").read().splitlines()
+                if len(lines) >= 2 and int(lines[0].strip()) == debug_port:
+                    return f"ws://127.0.0.1:{debug_port}{lines[1].strip()}"
+            except Exception:
+                continue
+        return None
+
     async def _get_browser_websocket_url(self, debug_port: int) -> str:
         """
         Get browser WebSocket connection URL
@@ -317,9 +338,13 @@ class CDPBrowserManager:
         try:
             if config.CDP_CONNECT_EXISTING:
                 # For existing browser (e.g. chrome://inspect/#remote-debugging),
-                # Chrome exposes a WebSocket at /devtools/browser and may show a confirmation
-                # dialog to the user. Use ws:// with a longer timeout to wait for user confirmation.
-                ws_url = f"ws://localhost:{self.debug_port}/devtools/browser"
+                # Chrome may only expose the WebSocket endpoint recorded in DevToolsActivePort
+                # (its /json/version HTTP endpoint is not always available in local debugging mode).
+                ws_url = ""
+                try:
+                    ws_url = await self._get_browser_websocket_url(self.debug_port)
+                except Exception:
+                    ws_url = self._get_ws_url_from_active_port(self.debug_port) or f"ws://localhost:{self.debug_port}/devtools/browser"
                 utils.logger.info(f"[CDPBrowserManager] Connecting to existing browser via CDP: {ws_url}")
                 utils.logger.info(
                     "[CDPBrowserManager] Please check your browser for a confirmation dialog and accept it"
