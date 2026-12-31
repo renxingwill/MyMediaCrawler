@@ -1,7 +1,13 @@
 # -*- coding: utf-8 -*-
 # Copyright (c) 2025 relakkes@gmail.com
-#
-# This file is part of MediaCrawler project.
+#uv run main.py --platform dy --lt qrcode --type search --keywords "库存提醒,装修设计小白,穿搭不会搭,发型模拟,健身计划,食谱生成,生理期记录,宝宝成长记录,疫苗提醒,作业辅导,错题整理,考研计划,考公刷题,简历制作,证件照换底色,文件扫描,合同模板"
+#英语口语,#零基础英语,#美剧英语,#英语听力,#英语发音,#雅思口语,#英语学习打卡,#英语共读,#趣味英语,#英语词汇
+#uv run main.py --platform dy --lt qrcode --type search --keywords "收藏夹吃灰,英语坚持不下去,英语打卡,英语自律,Good Luck Charlie学英语,Modern Family学英语,美剧学英语,亲子英语,英语启蒙,家长英语焦虑"
+#uv run main.py --platform dy --lt qrcode --type search --keywords "英语跟读软件推荐,英语听力训练APP,英语打卡监督,英语学习坚持不下去怎么办,#英语发音,#雅思口语,#英语学习打卡,#英语共读,#趣味英语,#英语词汇"
+#uv run main.py --platform bili --lt qrcode --type search --keywords "#英语学习,#英语,#英语听力,#英语发音,#雅思口语,#英语学习打卡,#英语共读,#趣味英语,#英语词汇"
+#uv run main.py --platform dy --lt qrcode --type search --keywords "数学APP会员值得买吗,数学学习机是不是智商税,数学网课哪个好,数学一对一有用吗,数学辅导班怎么选,数学练习册推荐"
+#uv run main.py --platform xhs --lt qrcode --type search --keywords "求推荐软件,跪求软件,手残党,效率太低,这个功能居然没有"
+#uv run main.py --platform dy --lt qrcode --type search --keywords "少儿AI,AI教育创业,编程启蒙,Scratch编程,Python少儿编程,少儿机器人编程,少儿编程机构,少儿编程加盟,少儿编程赚钱,少儿编程变现,少儿编程行业前景,少儿编程获客,少儿编程招生,少儿编程直播间,少儿编程避坑,编程考级,AI+少儿编程"
 # Repository: https://github.com/NanmiCoder/MediaCrawler/blob/main/main.py
 # GitHub: https://github.com/NanmiCoder
 # Licensed under NON-COMMERCIAL LEARNING LICENSE 1.1

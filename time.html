@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unix时间戳 → 北京时间 转换工具</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card-bg: #1e293b;
+        --input-bg: #0f172a;
+        --text: #e2e8f0;
+        --text-secondary: #94a3b8;
+        --accent: #38bdf8;
+        --accent-hover: #0ea5e9;
+        --border: #334155;
+        --success: #34d399;
+        --warning: #fbbf24;
+        --label: #cbd5e1;
+        --result-bg: #0f172a;
+        --badge-bg: #1e3a5f;
+        --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+        --radius: 16px;
+        --radius-sm: 10px;
+        --transition: 0.2s ease;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          "SF Pro Display",
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: var(--bg);
+        background-image:
+          radial-gradient(
+            ellipse at 30% 20%,
+            rgba(56, 189, 248, 0.06) 0%,
+            transparent 60%
+          ),
+          radial-gradient(
+            ellipse at 70% 70%,
+            rgba(52, 211, 153, 0.04) 0%,
+            transparent 60%
+          ),
+          radial-gradient(
+            ellipse at 50% 50%,
+            rgba(148, 163, 184, 0.03) 0%,
+            transparent 70%
+          );
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 600px;
+      }
+
+      .card {
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 36px 32px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px);
+        transition: all var(--transition);
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 32px;
+      }
+
+      .icon-wrapper {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: linear-gradient(
+          135deg,
+          rgba(56, 189, 248, 0.2),
+          rgba(14, 165, 233, 0.1)
+        );
+        margin-bottom: 16px;
+        font-size: 28px;
+        border: 1px solid rgba(56, 189, 248, 0.25);
+      }
+
+      .header h1 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #fff;
+        margin-bottom: 4px;
+      }
+
+      .header .subtitle {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        font-weight: 400;
+        letter-spacing: 0.01em;
+      }
+
+      .badge-row {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+
+      .badge {
+        font-size: 0.7rem;
+        background: var(--badge-bg);
+        color: var(--accent);
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        border: 1px solid rgba(56, 189, 248, 0.2);
+      }
+
+      .input-section {
+        margin-bottom: 24px;
+      }
+
+      .input-section label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--label);
+        margin-bottom: 8px;
+        letter-spacing: 0.01em;
+      }
+
+      .input-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .input-wrapper {
+        flex: 1;
+        min-width: 200px;
+        position: relative;
+      }
+
+      .input-wrapper input {
+        width: 100%;
+        padding: 14px 16px;
+        padding-right: 50px;
+        font-size: 1.05rem;
+        font-family:
+          "SF Mono", "JetBrains Mono", "Consolas", "Menlo", "PingFang SC",
+          monospace;
+        background: var(--input-bg);
+        border: 2px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: #fff;
+        outline: none;
+        transition: all var(--transition);
+        letter-spacing: 0.02em;
+      }
+
+      .input-wrapper input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.1);
+      }
+
+      .input-wrapper input::placeholder {
+        color: #475569;
+        font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        letter-spacing: 0;
+      }
+
+      .clear-btn {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #64748b;
+        cursor: pointer;
+        font-size: 1.2rem;
+        padding: 4px 8px;
+        border-radius: 50%;
+        transition: all var(--transition);
+        line-height: 1;
+        display: none;
+      }
+      .clear-btn.visible {
+        display: block;
+      }
+      .clear-btn:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .btn {
+        padding: 14px 24px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        border: none;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: all var(--transition);
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        font-family: inherit;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: #0f172a;
+      }
+      .btn-primary:hover {
+        background: var(--accent-hover);
+        box-shadow: 0 4px 16px rgba(56, 189, 248, 0.3);
+        transform: translateY(-1px);
+      }
+      .btn-primary:active {
+        transform: translateY(0);
+        box-shadow: none;
+      }
+
+      .btn-outline {
+        background: transparent;
+        color: var(--accent);
+        border: 2px solid var(--border);
+      }
+      .btn-outline:hover {
+        border-color: var(--accent);
+        background: rgba(56, 189, 248, 0.05);
+      }
+
+      .btn-sm {
+        padding: 8px 14px;
+        font-size: 0.8rem;
+        border-radius: 8px;
+      }
+
+      .result-section {
+        background: var(--result-bg);
+        border-radius: var(--radius-sm);
+        padding: 20px;
+        border: 1px solid var(--border);
+        margin-top: 8px;
+        transition: all var(--transition);
+      }
+
+      .result-section.empty {
+        opacity: 0.5;
+        text-align: center;
+        padding: 28px 20px;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+      }
+
+      .result-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      }
+      .result-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+      .result-item:first-child {
+        padding-top: 0;
+      }
+
+      .result-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-secondary);
+        min-width: 70px;
+        flex-shrink: 0;
+        padding-top: 2px;
+      }
+
+      .result-value {
+        font-size: 1rem;
+        font-weight: 500;
+        color: #fff;
+        word-break: break-all;
+        font-family:
+          "SF Mono", "JetBrains Mono", "Consolas", "Menlo", monospace;
+        letter-spacing: 0.02em;
+      }
+
+      .result-value.highlight {
+        color: var(--success);
+        font-size: 1.25rem;
+        font-weight: 700;
+        font-family:
+          "PingFang SC", "Microsoft YaHei", "SF Pro Display", sans-serif;
+      }
+
+      .divider {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 20px 0;
+      }
+
+      .quick-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+        justify-content: center;
+      }
+
+      .current-time-hint {
+        text-align: center;
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+        margin-top: 12px;
+        cursor: pointer;
+        transition: color var(--transition);
+        user-select: none;
+      }
+      .current-time-hint:hover {
+        color: var(--accent);
+      }
+      .current-time-hint span {
+        font-weight: 600;
+        color: var(--warning);
+        font-family: "SF Mono", "JetBrains Mono", "Consolas", monospace;
+      }
+
+      .error-msg {
+        color: #f87171;
+        font-size: 0.85rem;
+        margin-top: 8px;
+        display: none;
+        align-items: center;
+        gap: 6px;
+      }
+      .error-msg.visible {
+        display: flex;
+      }
+
+      .toast {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-120px);
+        background: #334155;
+        color: #fff;
+        padding: 10px 20px;
+        border-radius: 30px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        z-index: 100;
+        pointer-events: none;
+        transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        letter-spacing: 0.02em;
+      }
+      .toast.show {
+        transform: translateX(-50%) translateY(0);
+      }
+
+      @media (max-width: 480px) {
+        .card {
+          padding: 24px 18px;
+        }
+        .header h1 {
+          font-size: 1.3rem;
+        }
+        .input-row {
+          flex-direction: column;
+        }
+        .btn {
+          width: 100%;
+          text-align: center;
+        }
+        .result-value {
+          font-size: 0.9rem;
+        }
+        .result-value.highlight {
+          font-size: 1.1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <!-- 头部 -->
+        <div class="header">
+          <div class="icon-wrapper">🕐</div>
+          <h1>Unix 时间戳转换</h1>
+          <p class="subtitle">秒级时间戳 → 北京时间（UTC+8）</p>
+          <div class="badge-row">
+            <span class="badge">秒级</span>
+            <span class="badge">Asia/Shanghai</span>
+            <span class="badge">UTC+8</span>
+          </div>
+        </div>
+
+        <!-- 输入区 -->
+        <div class="input-section">
+          <label for="timestampInput">输入 Unix 时间戳（秒）</label>
+          <div class="input-row">
+            <div class="input-wrapper">
+              <input
+                type="text"
+                id="timestampInput"
+                placeholder="例如：1658744258"
+                autocomplete="off"
+                inputmode="numeric"
+              />
+              <button class="clear-btn" id="clearBtn" title="清除">✕</button>
+            </div>
+            <button class="btn btn-primary" id="convertBtn">转换</button>
+            <button class="btn btn-outline" id="nowBtn">当前时间</button>
+          </div>
+          <div class="error-msg" id="errorMsg">
+            ⚠️ <span id="errorText"></span>
+          </div>
+        </div>
+
+        <!-- 结果区 -->
+        <div class="result-section empty" id="resultSection">
+          输入时间戳后点击「转换」查看北京时间
+        </div>
+
+        <!-- 快捷操作 -->
+        <div class="quick-actions">
+          <button class="btn btn-outline btn-sm" data-ts="1658744258">
+            示例时间戳
+          </button>
+          <button class="btn btn-outline btn-sm" data-ts="0">
+            Unix 纪元 (0)
+          </button>
+          <button class="btn btn-outline btn-sm" data-ts="2000000000">
+            20亿秒
+          </button>
+          <button class="btn btn-outline btn-sm" id="yesterdayBtn">
+            昨天此时
+          </button>
+        </div>
+
+        <!-- 当前时间戳提示 -->
+        <div
+          class="current-time-hint"
+          id="currentHint"
+          title="点击填充当前时间戳"
+        >
+          当前时间戳：<span id="liveTimestamp">—</span>（点击填充）
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+      (function () {
+        // DOM 元素
+        const timestampInput = document.getElementById("timestampInput");
+        const convertBtn = document.getElementById("convertBtn");
+        const nowBtn = document.getElementById("nowBtn");
+        const clearBtn = document.getElementById("clearBtn");
+        const resultSection = document.getElementById("resultSection");
+        const errorMsg = document.getElementById("errorMsg");
+        const errorText = document.getElementById("errorText");
+        const currentHint = document.getElementById("currentHint");
+        const liveTimestampEl = document.getElementById("liveTimestamp");
+        const toast = document.getElementById("toast");
+        const yesterdayBtn = document.getElementById("yesterdayBtn");
+        const quickButtons = document.querySelectorAll("[data-ts]");
+
+        // Toast 定时器
+        let toastTimer = null;
+
+        function showToast(msg) {
+          if (toastTimer) clearTimeout(toastTimer);
+          toast.textContent = msg;
+          toast.classList.add("show");
+          toastTimer = setTimeout(() => {
+            toast.classList.remove("show");
+          }, 1800);
+        }
+
+        // 隐藏错误
+        function hideError() {
+          errorMsg.classList.remove("visible");
+        }
+
+        // 显示错误
+        function showError(msg) {
+          errorText.textContent = msg;
+          errorMsg.classList.add("visible");
+        }
+
+        // 清除按钮显隐
+        function toggleClearBtn() {
+          if (timestampInput.value.trim().length > 0) {
+            clearBtn.classList.add("visible");
+          } else {
+            clearBtn.classList.remove("visible");
+          }
+        }
+
+        // 验证时间戳
+        function validateTimestamp(tsStr) {
+          const trimmed = tsStr.trim();
+          if (trimmed === "") {
+            return { valid: false, error: "请输入时间戳" };
+          }
+          // 检查是否全是数字（允许负数）
+          if (!/^-?\d+$/.test(trimmed)) {
+            return { valid: false, error: "时间戳必须为整数数字" };
+          }
+          const ts = parseInt(trimmed, 10);
+          // 合理的范围：负数到远未来
+          if (ts < -62135596800) {
+            return { valid: false, error: "时间戳过小，超出范围" };
+          }
+          if (ts > 99999999999) {
+            return {
+              valid: false,
+              error: "时间戳过大，请确认是秒级时间戳（非毫秒）",
+            };
+          }
+          return { valid: true, ts: ts };
+        }
+
+        // 格式化日期部分
+        function formatDateParts(date) {
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, "0");
+          const day = String(date.getDate()).padStart(2, "0");
+          const hours = String(date.getHours()).padStart(2, "0");
+          const minutes = String(date.getMinutes()).padStart(2, "0");
+          const seconds = String(date.getSeconds()).padStart(2, "0");
+          const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+          const weekday = weekdays[date.getDay()];
+          return { year, month, day, hours, minutes, seconds, weekday };
+        }
+
+        // 核心转换函数
+        function convertTimestamp(ts) {
+          // 使用 UTC 时间创建 Date 对象，然后手动偏移 +8 小时
+          // 更可靠的方式：直接用 Date(ts*1000) 然后格式化为北京时间
+          const date = new Date(ts * 1000);
+
+          // 使用 Intl.DateTimeFormat 指定 Asia/Shanghai 时区
+          const beijingDate = new Date(
+            date.toLocaleString("en-US", { timeZone: "Asia/Shanghai" }),
+          );
+
+          // 但是 toLocaleString 再转回 Date 可能有时区混淆。
+          // 更稳妥：直接用 Intl 获取各部分
+          const parts = new Intl.DateTimeFormat("zh-CN", {
+            timeZone: "Asia/Shanghai",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            weekday: "short",
+            hour12: false,
+          }).formatToParts(date);
+
+          const partMap = {};
+          parts.forEach((p) => {
+            if (p.type !== "literal") {
+              partMap[p.type] = p.value;
+            }
+          });
+
+          const year = partMap.year;
+          const month = partMap.month;
+          const day = partMap.day;
+          const hours = partMap.hour;
+          const minutes = partMap.minute;
+          const seconds = partMap.second;
+          const weekdayShort = partMap.weekday; // 如"周一"
+
+          // 完整星期名称
+          const weekdayMap = {
+            周一: "一",
+            周二: "二",
+            周三: "三",
+            周四: "四",
+            周五: "五",
+            周六: "六",
+            周日: "日",
+          };
+          const weekday = weekdayMap[weekdayShort] || "?";
+
+          // ISO 格式
+          const isoStr = `${year}-${month}-${day}T${hours}:${minutes}:${seconds}+08:00`;
+
+          // 中文完整格式
+          const fullCN = `${year}年${month}月${day}日 星期${weekday} ${hours}:${minutes}:${seconds}`;
+
+          // 紧凑格式
+          const compact = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+
+          // 相对时间描述
+          const nowTs = Math.floor(Date.now() / 1000);
+          const diff = nowTs - ts;
+          let relative = "";
+          const absDiff = Math.abs(diff);
+          if (absDiff < 60) {
+            relative = diff >= 0 ? "刚刚" : "即将到来";
+          } else if (absDiff < 3600) {
+            const m = Math.floor(absDiff / 60);
+            relative = diff >= 0 ? `${m} 分钟前` : `${m} 分钟后`;
+          } else if (absDiff < 86400) {
+            const h = Math.floor(absDiff / 3600);
+            relative = diff >= 0 ? `${h} 小时前` : `${h} 小时后`;
+          } else if (absDiff < 2592000) {
+            const d = Math.floor(absDiff / 86400);
+            relative = diff >= 0 ? `${d} 天前` : `${d} 天后`;
+          } else if (absDiff < 31536000) {
+            const mo = Math.floor(absDiff / 2592000);
+            relative = diff >= 0 ? `${mo} 个月前` : `${mo} 个月后`;
+          } else {
+            const y = Math.floor(absDiff / 31536000);
+            relative = diff >= 0 ? `${y} 年前` : `${y} 年后`;
+          }
+
+          return {
+            ts,
+            year,
+            month,
+            day,
+            hours,
+            minutes,
+            seconds,
+            weekday,
+            isoStr,
+            fullCN,
+            compact,
+            relative,
+          };
+        }
+
+        // 渲染结果
+        function renderResult(result) {
+          resultSection.classList.remove("empty");
+          resultSection.innerHTML = `
+                            <div class="result-item">
+                                <span class="result-label">📅 完整日期</span>
+                                <span class="result-value highlight">${escapeHTML(result.fullCN)}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">🖥️ 标准格式</span>
+                                <span class="result-value">${escapeHTML(result.compact)}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">🌐 ISO 8601</span>
+                                <span class="result-value">${escapeHTML(result.isoStr)}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">⏱️ 相对时间</span>
+                                <span class="result-value">${escapeHTML(result.relative)}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">🔢 原始戳</span>
+                                <span class="result-value">${result.ts}</span>
+                            </div>
+                        `;
+        }
+
+        function renderEmpty() {
+          resultSection.classList.add("empty");
+          resultSection.innerHTML = "输入时间戳后点击「转换」查看北京时间";
+        }
+
+        function escapeHTML(str) {
+          const div = document.createElement("div");
+          div.textContent = str;
+          return div.innerHTML;
+        }
+
+        // 执行转换
+        function doConvert(tsStr) {
+          hideError();
+          const validation = validateTimestamp(tsStr);
+          if (!validation.valid) {
+            showError(validation.error);
+            renderEmpty();
+            return;
+          }
+          const result = convertTimestamp(validation.ts);
+          renderResult(result);
+          // 更新输入框为干净的数值
+          timestampInput.value = String(validation.ts);
+          toggleClearBtn();
+        }
+
+        // 事件监听
+        convertBtn.addEventListener("click", () => {
+          const val = timestampInput.value;
+          if (val.trim() === "") {
+            showError("请输入时间戳");
+            renderEmpty();
+            return;
+          }
+          doConvert(val);
+        });
+
+        timestampInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            doConvert(timestampInput.value);
+          }
+        });
+
+        timestampInput.addEventListener("input", () => {
+          toggleClearBtn();
+          hideError();
+          // 实时转换（防抖）
+          const val = timestampInput.value.trim();
+          if (val !== "" && /^-?\d+$/.test(val)) {
+            doConvert(val);
+          } else if (val === "") {
+            renderEmpty();
+            hideError();
+          }
+        });
+
+        clearBtn.addEventListener("click", () => {
+          timestampInput.value = "";
+          toggleClearBtn();
+          hideError();
+          renderEmpty();
+          timestampInput.focus();
+        });
+
+        nowBtn.addEventListener("click", () => {
+          const nowTs = Math.floor(Date.now() / 1000);
+          timestampInput.value = String(nowTs);
+          toggleClearBtn();
+          hideError();
+          doConvert(String(nowTs));
+        });
+
+        yesterdayBtn.addEventListener("click", () => {
+          const yesterdayTs = Math.floor(Date.now() / 1000) - 86400;
+          timestampInput.value = String(yesterdayTs);
+          toggleClearBtn();
+          hideError();
+          doConvert(String(yesterdayTs));
+        });
+
+        quickButtons.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const ts = btn.getAttribute("data-ts");
+            timestampInput.value = ts;
+            toggleClearBtn();
+            hideError();
+            doConvert(ts);
+          });
+        });
+
+        currentHint.addEventListener("click", () => {
+          const nowTs = Math.floor(Date.now() / 1000);
+          timestampInput.value = String(nowTs);
+          toggleClearBtn();
+          hideError();
+          doConvert(String(nowTs));
+          showToast("已填充当前时间戳");
+        });
+
+        // 实时更新时间戳显示
+        function updateLiveTimestamp() {
+          const nowTs = Math.floor(Date.now() / 1000);
+          liveTimestampEl.textContent = nowTs;
+        }
+        updateLiveTimestamp();
+        setInterval(updateLiveTimestamp, 1000);
+
+        // 页面加载时自动填入示例时间戳并转换
+        const exampleTs = "1658744258";
+        timestampInput.value = exampleTs;
+        toggleClearBtn();
+        doConvert(exampleTs);
+
+        // 初始聚焦
+        timestampInput.focus();
+        // 选中以便快速替换
+        timestampInput.select();
+      })();
+    </script>
+  </body>
+</html>
