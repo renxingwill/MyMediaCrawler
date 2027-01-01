@@ -149,6 +149,15 @@ class CDPBrowserManager:
         or launch Chrome with --remote-debugging-port flag.
         """
         self.debug_port = config.CDP_DEBUG_PORT
+        # Chrome enabled via chrome://inspect may choose a random debugging port and
+        # record it in DevToolsActivePort (e.g. 5468 instead of 9222).
+        if not await self._test_cdp_connection(self.debug_port):
+            active_port = self._get_active_debug_port()
+            if active_port and await self._test_cdp_connection(active_port):
+                self.debug_port = active_port
+                utils.logger.info(
+                    f"[CDPBrowserManager] Using active debugging port {self.debug_port} from DevToolsActivePort"
+                )
         utils.logger.info(
             f"[CDPBrowserManager] Connecting to existing browser on port {self.debug_port}..."
         )
@@ -284,6 +293,24 @@ class CDPBrowserManager:
             utils.logger.warning(
                 "[CDPBrowserManager] CDP connection test failed, but will continue to try connecting"
             )
+
+    def _get_active_debug_port(self) -> Optional[int]:
+        """Read the debugging port written by Chrome/Edge to DevToolsActivePort."""
+        local_app_data = os.environ.get("LOCALAPPDATA", "")
+        candidates = [
+            os.path.join(local_app_data, "Google", "Chrome", "User Data", "DevToolsActivePort"),
+            os.path.join(local_app_data, "Microsoft", "Edge", "User Data", "DevToolsActivePort"),
+        ]
+        for file_path in candidates:
+            try:
+                if not os.path.isfile(file_path):
+                    continue
+                lines = open(file_path, encoding="utf-8").read().splitlines()
+                if lines:
+                    return int(lines[0].strip())
+            except Exception:
+                continue
+        return None
 
     def _get_ws_url_from_active_port(self, debug_port: int) -> Optional[str]:
         """
